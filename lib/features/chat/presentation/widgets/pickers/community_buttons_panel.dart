@@ -1,8 +1,10 @@
 
-import 'package:flutter/material.dart';
+import 'dart:async';
+
 import 'package:fluxer_app/core/theme/fluxer_theme_extension.dart';
 import 'package:fluxer_app/features/ui/button/fluxer_button.dart';
 import 'package:fluxer_app/features/ui/button/fluxer_button_size.dart';
+import 'package:fluxer_app/material_ui.dart';
 import 'package:fluxer_app/shared/external_links/external_url_launcher.dart';
 import 'package:fluxer_app/shared/utils/clipboard_utils.dart';
 
@@ -40,12 +42,12 @@ class CommunityButtonsPanel extends StatelessWidget {
   ) async {
     switch (button.action) {
       case CommunityButtonAction.openUrl:
-        final String value = button.value ?? '';
-        final Uri? uri = parseExternalLinkUri(value);
+        final Uri? uri = parseExternalLinkUri(button.value ?? '');
 
         if (uri == null ||
             (uri.scheme != 'https' && uri.scheme != 'http') ||
-            uri.host.isEmpty) {
+            uri.host.isEmpty ||
+            uri.userInfo.isNotEmpty) {
           return;
         }
 
@@ -68,18 +70,20 @@ class CommunityButtonsPanel extends StatelessWidget {
 
         await showDialog<void>(
           context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text(button.label),
-            content: Text(
-              button.description ?? 'No hay información disponible.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Cerrar'),
+          builder: (dialogContext) {
+            return AlertDialog(
+              title: Text(button.label),
+              content: Text(
+                button.description ?? 'No hay información disponible.',
               ),
-            ],
-          ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Cerrar'),
+                ),
+              ],
+            );
+          },
         );
         break;
     }
@@ -90,41 +94,74 @@ class CommunityButtonsPanel extends StatelessWidget {
     final layout = context.layout;
     final colors = context.colors;
 
-    return ColoredBox(
-      color: colors.backgroundSecondaryAlt,
-      child: SafeArea(
-        top: false,
+    return SafeArea(
+      top: false,
+      child: Container(
+        height: MediaQuery.sizeOf(context).height * 0.55,
+        decoration: BoxDecoration(
+          color: colors.backgroundSecondaryAlt,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(20),
+          ),
+        ),
         child: Padding(
           padding: EdgeInsets.all(layout.s3),
-          child: buttons.isEmpty
-              ? Center(
-                  child: Text(
-                    'No hay Community Buttons disponibles.',
-                    style: context.textStyles.bodySmall.copyWith(
-                      color: colors.textSecondary,
-                    ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: colors.textTertiary,
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                )
-              : ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: buttons.length,
-                  separatorBuilder: (_, __) =>
-                      SizedBox(height: layout.s2),
-                  itemBuilder: (context, index) {
-                    final button = buttons[index];
+                ),
+              ),
+              SizedBox(height: layout.s3),
+              Text(
+                'Community Buttons',
+                style: context.textStyles.channelName.copyWith(
+                  color: colors.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              SizedBox(height: layout.s2),
+              Expanded(
+                child: buttons.isEmpty
+                    ? Center(
+                        child: Text(
+                          'No hay botones disponibles.',
+                          style: context.textStyles.bodySmall.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      )
+                    : ListView.separated(
+                        itemCount: buttons.length,
+                        separatorBuilder: (_, __) =>
+                            SizedBox(height: layout.s2),
+                        itemBuilder: (context, index) {
+                          final button = buttons[index];
 
-                    return SizedBox(
-                      width: double.infinity,
-                      child: FluxerButton.secondary(
-                        label: button.label,
-                        size: FluxerButtonSize.large,
-                        onPressed: () {
-                          _executeAction(context, button);
+                          return SizedBox(
+                            width: double.infinity,
+                            child: FluxerButton.secondary(
+                              label: button.label,
+                              size: FluxerButtonSize.large,
+                              onPressed: () {
+                                unawaited(
+                                  _executeAction(context, button),
+                                );
+                              },
+                            ),
+                          );
                         },
                       ),
-                    );
-                  },
-                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
