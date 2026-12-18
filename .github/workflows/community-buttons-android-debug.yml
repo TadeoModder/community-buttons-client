@@ -19,6 +19,9 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Sync submodules
+        run: git submodule update --init --recursive
+
       - name: Set up Java
         uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
         with:
@@ -31,6 +34,9 @@ jobs:
           channel: stable
           flutter-version: 3.50.2
 
+      - name: Configure OSS build tree
+        run: dart tool/configure_build.dart --profile=oss
+
       - name: Set up Rust
         run: |
           if ! command -v cargo >/dev/null 2>&1; then
@@ -39,13 +45,13 @@ jobs:
             echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
             . "$HOME/.cargo/env"
           fi
+
           rustup show active-toolchain || rustup toolchain install stable
           rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
-          (cd fluxer && rustup toolchain install && rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android)
-          flutter config --enable-native-assets
 
-      - name: Configure OSS build
-        run: dart tool/configure_build.dart --profile=oss
+          (cd fluxer && rustup toolchain install && rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android)
+
+          flutter config --enable-native-assets
 
       - name: Apply pub overrides
         run: bash tool/apply_macos_pub_overrides.sh
